@@ -15,15 +15,9 @@ export default async function Pos() {
   const customers = await query<any>('SELECT id, name FROM customers ORDER BY id');
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="page-title">POS Billing</h1>
-        <p className="page-sub">Product click ya barcode search se cart banayein — checkout transactional hai.</p>
-      </div>
-      <PosClient
-        products={JSON.parse(JSON.stringify(products))}
-        customers={JSON.parse(JSON.stringify(customers))}
-      />
-    </div>
+    <PosClient
+      products={JSON.parse(JSON.stringify(products))}
+      customers={JSON.parse(JSON.stringify(customers))}
+    />
   );
 }
