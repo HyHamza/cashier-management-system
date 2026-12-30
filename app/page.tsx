@@ -34,10 +34,11 @@ const FEATURES = [
 ];
 
 const MEMBERS = [
-  'Student Name 1 — Roll No.',
-  'Student Name 2 — Roll No.',
-  'Student Name 3 — Roll No.',
-  'Student Name 4 — Roll No.',
+  'Aibtasam Ali',
+  'Ibraheem Ashraf',
+  'Abubakar Naveed',
+  'Shawal Nadeem',
+  'Bisma Iqbal',
 ];
 
 export default function Home() {
@@ -127,7 +128,7 @@ export default function Home() {
               Project members
             </h2>
             <p className="mt-2 text-[14px] text-[#526b83]">
-              DBMS Final Project — update member names and roll numbers in <code>app/page.tsx</code>.
+              DBMS Final Project — relational schema design, API routes, and store billing UI.
             </p>
           </div>
           <div className="md:col-span-2 grid sm:grid-cols-2 gap-3.5">
