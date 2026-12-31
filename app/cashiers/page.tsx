@@ -18,7 +18,9 @@ export default async function Cashiers() {
     <div className="space-y-5">
       <div>
         <h1 className="page-title">Cashiers &amp; Users</h1>
-        <p className="page-sub">Role-based access control aur cashier-wise billing totals (admin only).</p>
+        <p className="page-sub">
+          Role-based access control aur cashier-wise billing totals (admin only). Jin users ke bills hon unhein sales record bachane ke liye Deactivate karein.
+        </p>
       </div>
 
       <div className="grid lg:grid-cols-3 gap-5 items-start">
@@ -58,35 +60,55 @@ export default async function Cashiers() {
                   <th>Bills</th>
                   <th className="text-right">Sale Amount</th>
                   <th>Status</th>
-                  <th className="text-right">Action</th>
+                  <th className="text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {users.map((u: any) => (
-                  <tr key={u.id}>
-                    <td className="font-semibold text-[#102b49]">{u.name}</td>
-                    <td className="font-mono text-[13px] text-[#526b83]">{u.username}</td>
-                    <td>
-                      <span className="badge capitalize">{u.role}</span>
-                    </td>
-                    <td>{u.bills}</td>
-                    <td className="text-right font-semibold">{money(u.amount)}</td>
-                    <td>
-                      {u.is_active ? (
-                        <span className="badge badge-ok">Active</span>
-                      ) : (
-                        <span className="badge badge-warn">Inactive</span>
-                      )}
-                    </td>
-                    <td className="text-right">
-                      <ActionButton
-                        endpoint="/api/cashiers"
-                        payload={{ action: 'toggle', id: u.id }}
-                        label={u.is_active ? 'Deactivate' : 'Activate'}
-                      />
-                    </td>
-                  </tr>
-                ))}
+                {users.map((u: any) => {
+                  const isSelf = Number(u.id) === me.id;
+                  return (
+                    <tr key={u.id}>
+                      <td className="font-semibold text-[#102b49]">{u.name}</td>
+                      <td className="font-mono text-[13px] text-[#526b83]">{u.username}</td>
+                      <td>
+                        <span className="badge capitalize">{u.role}</span>
+                      </td>
+                      <td>{u.bills}</td>
+                      <td className="text-right font-semibold tabular-nums">{money(u.amount)}</td>
+                      <td>
+                        {u.is_active ? (
+                          <span className="badge badge-ok">Active</span>
+                        ) : (
+                          <span className="badge badge-warn">Inactive</span>
+                        )}
+                      </td>
+                      <td className="text-right whitespace-nowrap">
+                        {isSelf ? (
+                          <span className="badge badge-muted">You</span>
+                        ) : (
+                          <>
+                            <ActionButton
+                              endpoint="/api/cashiers"
+                              payload={{ action: 'toggle', id: u.id }}
+                              label={u.is_active ? 'Deactivate' : 'Activate'}
+                            />
+                            <ActionButton
+                              endpoint="/api/cashiers"
+                              payload={{ action: 'delete', id: u.id }}
+                              label="Delete"
+                              confirmText={
+                                Number(u.bills) > 0
+                                  ? `"${u.name}" ke ${u.bills} bill(s) maujood hain is liye delete block hoga. Phir bhi try karein?`
+                                  : `"${u.name}" (@${u.username}) permanently delete karein?`
+                              }
+                              className="ml-3 text-red-600 font-semibold hover:underline text-sm"
+                            />
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
