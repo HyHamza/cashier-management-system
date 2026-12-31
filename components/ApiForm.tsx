@@ -67,28 +67,50 @@ export function ActionButton({
   label,
   confirmText,
   className,
+  redirectTo,
 }: {
   endpoint: string;
   payload: Record<string, unknown>;
   label: string;
   confirmText?: string;
   className?: string;
+  redirectTo?: string;
 }) {
   const router = useRouter();
+  const [busy, setBusy] = useState(false);
+
   async function run() {
+    if (busy) return;
     if (confirmText && !confirm(confirmText)) return;
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) alert(data.error || 'Error');
-    else router.refresh();
+    setBusy(true);
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(data.error || 'Error');
+        return;
+      }
+      if (redirectTo) {
+        router.push(redirectTo);
+      }
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
   }
+
   return (
-    <button type="button" onClick={run} className={className || 'text-[#105ba8] font-semibold hover:underline text-sm'}>
-      {label}
+    <button
+      type="button"
+      disabled={busy}
+      onClick={run}
+      className={`${className || 'text-[#105ba8] font-semibold hover:underline text-sm'} disabled:opacity-50`}
+    >
+      {busy ? 'Processing...' : label}
     </button>
   );
 }

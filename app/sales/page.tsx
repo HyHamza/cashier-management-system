@@ -2,12 +2,24 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { currentUser, money } from '@/lib/auth';
 import { query } from '@/lib/db';
+import { ActionButton } from '@/components/ApiForm';
 
 export const dynamic = 'force-dynamic';
+
+function formatDateTime(value: unknown): string {
+  const d = value instanceof Date ? value : new Date(String(value));
+  if (Number.isNaN(d.getTime())) return String(value);
+  return new Intl.DateTimeFormat('en-PK', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Karachi',
+  }).format(d);
+}
 
 export default async function Sales({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; receipt?: string }> }) {
   const me = await currentUser();
   if (!me) redirect('/login');
+  const isAdmin = me.role === 'admin';
   const sp = await searchParams;
 
   if (sp.receipt) {
@@ -47,7 +59,7 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
             <span className="kicker">Official Receipt</span>
             <h1 className="text-2xl font-extrabold text-[#102b49] mt-1">Cashier Management Store</h1>
             <p className="text-sm text-[#526b83] mt-1">
-              Bill #{sale.id} · {String(sale.created_at)}
+              Bill #{sale.id} · {formatDateTime(sale.created_at)}
               <br />
               Cashier: {sale.cashier} · Customer: {sale.customer || 'Walk-in'}
             </p>
@@ -90,13 +102,25 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
           ))}
         </div>
 
-        <div className="no-print mt-5 flex flex-wrap gap-2.5">
-          <Link className="btn btn-primary" href="/pos">
-            + New Bill
-          </Link>
-          <Link className="btn" href="/sales">
-            Sales History
-          </Link>
+        <div className="no-print mt-5 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap gap-2.5">
+            <Link className="btn btn-primary" href="/pos">
+              + New Bill
+            </Link>
+            <Link className="btn" href="/sales">
+              Sales History
+            </Link>
+          </div>
+          {isAdmin && (
+            <ActionButton
+              endpoint="/api/sales"
+              payload={{ action: 'delete', id: sale.id }}
+              label="Delete Bill"
+              redirectTo="/sales"
+              confirmText={`Bill #${sale.id} delete karein? Is bill ka stock automatically products mein wapas restore ho jayega.`}
+              className="btn !bg-red-50 !border-red-200 !text-red-700 hover:!bg-red-100 text-sm"
+            />
+          )}
         </div>
         <p className="no-print text-xs text-[#526b83] mt-3">Print ke liye browser ka Ctrl+P use karein.</p>
       </div>
@@ -106,7 +130,7 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
   let sql =
     'SELECT s.*, u.name AS cashier, cu.name AS customer FROM sales s JOIN users u ON u.id = s.cashier_id LEFT JOIN customers cu ON cu.id = s.customer_id WHERE 1=1';
   const params: unknown[] = [];
-  if (me.role !== 'admin') {
+  if (!isAdmin) {
     sql += ' AND s.cashier_id = ?';
     params.push(me.id);
   }
@@ -125,7 +149,10 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
     <div className="space-y-5">
       <div>
         <h1 className="page-title">Sales History</h1>
-        <p className="page-sub">Date filter laga kar purani receipts aur payment records dekhein.</p>
+        <p className="page-sub">
+          Date filter laga kar purani receipts aur payment records dekhein.
+          {isAdmin ? ' Admin kisi bhi bill ko delete karke stock restore kar sakta hai.' : ''}
+        </p>
       </div>
 
       <div className="card">
@@ -158,26 +185,35 @@ export default async function Sales({ searchParams }: { searchParams: Promise<{ 
                 <th className="text-right">Discount</th>
                 <th className="text-right">Tax</th>
                 <th className="text-right">Total</th>
-                <th className="text-right">Receipt</th>
+                <th className="text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
               {sales.map((r: any) => (
                 <tr key={r.id}>
                   <td className="font-semibold text-[#102b49]">#{r.id}</td>
-                  <td className="text-[13px] text-[#526b83] whitespace-nowrap">{String(r.created_at)}</td>
+                  <td className="text-[13px] text-[#526b83] whitespace-nowrap">{formatDateTime(r.created_at)}</td>
                   <td>{r.cashier}</td>
                   <td>{r.customer || 'Walk-in'}</td>
                   <td>
                     <span className="badge badge-muted capitalize">{r.payment_method}</span>
                   </td>
-                  <td className="text-right">{money(r.discount)}</td>
-                  <td className="text-right">{money(r.tax)}</td>
-                  <td className="text-right font-semibold text-[#102b49]">{money(r.total)}</td>
-                  <td className="text-right">
-                    <Link className="text-[#105ba8] font-semibold hover:underline" href={`/sales?receipt=${r.id}`}>
+                  <td className="text-right tabular-nums">{money(r.discount)}</td>
+                  <td className="text-right tabular-nums">{money(r.tax)}</td>
+                  <td className="text-right font-semibold text-[#102b49] tabular-nums">{money(r.total)}</td>
+                  <td className="text-right whitespace-nowrap">
+                    <Link className="text-[#105ba8] font-semibold hover:underline text-sm" href={`/sales?receipt=${r.id}`}>
                       View
                     </Link>
+                    {isAdmin && (
+                      <ActionButton
+                        endpoint="/api/sales"
+                        payload={{ action: 'delete', id: r.id }}
+                        label="Delete"
+                        confirmText={`Bill #${r.id} delete karein? Is bill ka stock automatically products mein wapas restore ho jayega.`}
+                        className="ml-3 text-red-600 font-semibold hover:underline text-sm"
+                      />
+                    )}
                   </td>
                 </tr>
               ))}
